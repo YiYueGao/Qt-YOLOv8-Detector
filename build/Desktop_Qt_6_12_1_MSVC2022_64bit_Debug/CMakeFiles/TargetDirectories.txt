@@ -1,0 +1,8 @@
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/yolo_widgets.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/edit_cache.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/rebuild_cache.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/list_install_components.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/install.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/install/local.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/yolo_widgets_autogen_timestamp_deps.dir
+D:/learning/Qt/yolo_widgets/build/Desktop_Qt_6_12_1_MSVC2022_64bit_Debug/CMakeFiles/yolo_widgets_autogen.dir
