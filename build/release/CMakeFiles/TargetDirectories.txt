@@ -1,8 +1,0 @@
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/yolo_widgets.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/edit_cache.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/rebuild_cache.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/list_install_components.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/install.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/install/local.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/yolo_widgets_autogen_timestamp_deps.dir
-D:/learning/Qt/yolo_widgets/build/release/CMakeFiles/yolo_widgets_autogen.dir

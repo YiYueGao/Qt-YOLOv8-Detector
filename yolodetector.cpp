@@ -70,7 +70,7 @@ bool YoloDetector::loadFromBuffer(const char* data, std::size_t size, std::strin
     } catch (const cv::Exception& e) {
         std::cerr << "[YoloDetector] " << e.what() << std::endl;
     }
-    errorMsg = "无法解析 ONNX 模型，请选择有效的 YOLOv8 检测模型";
+    errorMsg = "无法解析 ONNX 模型，请选择有效的 YOLO12 检测模型";
     return false;
 }
 

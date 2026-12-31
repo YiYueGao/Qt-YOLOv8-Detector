@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QThread>
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <limits>
 #include <utility>
@@ -280,6 +281,28 @@ try {
     double inferSum = 0.0;
     double postSum = 0.0;
 
+    // 视频总帧数只读取一次元数据，不预解码；无效或不可靠时按 0 处理（界面显示忙碌）。
+    int videoFrameTotal = 0;
+    if (m_inputType == InputType::Video) {
+        const double totalFrames = cap.get(cv::CAP_PROP_FRAME_COUNT);
+        if (std::isfinite(totalFrames) && totalFrames > 0.0
+            && totalFrames <= static_cast<double>(std::numeric_limits<int>::max())) {
+            videoFrameTotal = static_cast<int>(totalFrames);
+        }
+    }
+    // 已通过全部前置校验并进入任务循环：批量图片、视频、摄像头报告初始进度；单图不报告。
+    if (m_running) {
+        if (isBatch) {
+            emit progressUpdated(0, static_cast<int>(imagePaths.size()));
+        } else if (m_inputType == InputType::Video) {
+            emit progressUpdated(0, videoFrameTotal);
+        } else if (m_inputType == InputType::Camera) {
+            emit progressUpdated(0, 0);
+        }
+    }
+    // 视频按实际完成处理的帧数推进进度，独立于每秒统计窗口。
+    int processedFrames = 0;
+
     while (m_running) {
         if (waitForInput(false, false)) {
             // 暂停时间不计入视频和摄像头的帧率统计窗口。
@@ -316,6 +339,8 @@ try {
                 ++skipped;
                 emit statsUpdated(QStringLiteral("批量处理 %1/%2：跳过 %3")
                                       .arg(imageIndex).arg(imagePaths.size()).arg(imageName));
+                // 坏图也推进进度，避免批量进度卡住。
+                emit progressUpdated(static_cast<int>(imageIndex), static_cast<int>(imagePaths.size()));
                 continue;
             }
         } else if (!cap.read(frame) || frame.empty()) {
@@ -357,6 +382,10 @@ try {
                                       .arg(imageName).arg(detections.size())
                                       .arg(timing.totalMs, 0, 'f', 1));
             }
+            // 每张成功渲染后追加该帧指标；fps 为 -1 表示图片类输入无 FPS 语义。
+            // 在检测结果被移动到导出缓存前读取检测数，且此处不持有互斥锁。
+            emit metricsUpdated(-1.0, static_cast<int>(detections.size()),
+                                timing.preprocessMs, timing.inferMs, timing.postprocessMs);
             if (exportRequested && !exportLimitExceeded) {
                 const qsizetype imageBytes = annotated.sizeInBytes();
                 if (imageBytes > kImageExportByteLimit - bufferedBytes) {
@@ -367,6 +396,10 @@ try {
                     bufferedBytes += imageBytes;
                     exportResults.push_back({imageName, std::move(annotated), std::move(detections)});
                 }
+            }
+            // 批量图片每成功处理一张推进一次进度；单图不报告进度。
+            if (isBatch) {
+                emit progressUpdated(static_cast<int>(imageIndex), static_cast<int>(imagePaths.size()));
             }
             continue;
         }
@@ -384,11 +417,22 @@ try {
                                   .arg(preSum / frameCount, 0, 'f', 1)
                                   .arg(inferSum / frameCount, 0, 'f', 1)
                                   .arg(postSum / frameCount, 0, 'f', 1));
+            // 同一统计窗口追加只读指标；fps、检测数与文本一致，耗时为该窗口逐帧平均。
+            emit metricsUpdated(fps, static_cast<int>(detections.size()),
+                                preSum / frameCount, inferSum / frameCount, postSum / frameCount);
             frameCount = 0;
             preSum = 0.0;
             inferSum = 0.0;
             postSum = 0.0;
             lastTick = nowTick;
+        }
+
+        // 视频每完成一帧处理推进进度，总数未知时保持 0/0 忙碌；摄像头无可确定总数，重复 0/0。
+        if (m_inputType == InputType::Video) {
+            ++processedFrames;
+            emit progressUpdated(videoFrameTotal > 0 ? processedFrames : 0, videoFrameTotal);
+        } else if (m_inputType == InputType::Camera) {
+            emit progressUpdated(0, 0);
         }
 
         QThread::msleep(1);

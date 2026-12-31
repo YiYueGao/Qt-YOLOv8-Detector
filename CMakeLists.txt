@@ -24,8 +24,18 @@ qt_add_executable(yolo_widgets
     yolodetector.cpp
     detectthread.h
     detectthread.cpp
+    imageviewer.h
+    imageviewer.cpp
     exporter.h
     exporter.cpp
+)
+
+# qt_add_resources 的目标签名要求 target 已存在，因此放在 qt_add_executable 之后。
+qt_add_resources(yolo_widgets "app_resources"
+    PREFIX "/"
+    BASE "resources"
+    FILES
+        resources/app.qss
 )
 
 
@@ -47,6 +57,16 @@ install(TARGETS yolo_widgets
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
+
+# 开发运行和安装包都使用 EXE 旁的 models 目录，与工作目录无关。
+set(defaultModel "${CMAKE_CURRENT_SOURCE_DIR}/models/yolov8n.onnx")
+add_custom_command(TARGET yolo_widgets POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:yolo_widgets>/models"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${defaultModel}" "$<TARGET_FILE_DIR:yolo_widgets>/models/yolov8n.onnx"
+    VERBATIM
+)
+install(FILES "${defaultModel}" DESTINATION "${CMAKE_INSTALL_BINDIR}/models")
 
 # Windows 的 OpenCV world 和动态加载的 FFmpeg 插件不由 Qt 部署工具收集。
 if(WIN32 AND TARGET opencv_world)

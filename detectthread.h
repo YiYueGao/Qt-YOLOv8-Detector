@@ -49,6 +49,10 @@ signals:
     void frameReady(QImage image);
     void statsUpdated(QString text);
     void errorOccurred(QString message);
+    // 只读遥测：进度 total <= 0 表示总数未知（界面显示忙碌动画）；
+    // 指标 fps < 0 表示图片类输入，没有 FPS 语义。
+    void progressUpdated(int current, int total);
+    void metricsUpdated(double fps, int detections, double preMs, double inferMs, double postMs);
 
 protected:
     void run() override;

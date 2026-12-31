@@ -1,7 +1,34 @@
 # HANDOFF — yolo_widgets 交接文档
 
-> 更新日期：2026-12-28（阶段3收尾）。长期硬约束与代码风格见 `AGENTS.md`。
-> 最新状态见阶段3；下方阶段1/2记录保留作历史与回归参考。
+> 更新日期：2026-12-30（阶段4 UI 重构收尾）。长期硬约束与代码风格见 `AGENTS.md`。
+> 最新状态见“阶段4收尾记录”；下方阶段3/1/2记录保留作历史与回归参考。
+
+## 阶段4收尾记录（现代浅色卡片风 UI）
+
+- **范围**：本次只改界面布局/样式、显示控件与只读遥测信号；未改 `YoloDetector` / `classnames` / `Exporter` 的算法、数值路径、模型与 `classes.txt` 规则、四类输入行为和 CSV/JSON 导出格式。`DetectThread` 的线程结构、暂停/停止协议、`atomic` 停止和 `wait()` 清理未动。
+- **界面结构**：`main.cpp` 使用 Fusion 样式、Microsoft YaHei UI/Segoe UI 13px，并加载编译进程序的 `:/app.qss`（源文件 `resources/app.qss`）。顶部 header 显示应用标题、副标题、当前模型名胶囊和状态胶囊（Ready / Running / Paused / Stopped / Error）；左侧为 316px 宽、透明无边框的可滚动 `QScrollArea`，内含“输入源”“模型与输出”“推理参数”三张白色圆角卡片；右侧为 `ImageViewer` 深色圆角画布；底部为进度面板、五个指标块（FPS、检测数量、预处理/推理/后处理 ms）和状态文字。为遵守“不新增原工程不存在的功能”，未添加“打开输出目录 / 保存标注图复选框 / 保存当前帧”等原代码里没有的控件；保留实际存在的“图片导出模式”下拉（仅预览 / PNG + CSV / PNG + JSON）。
+- **ImageViewer**：新增 `imageviewer.h` / `imageviewer.cpp`，是只读的 `QWidget` 子类，提供 `setImage(const QImage&)`、`clearImage()`、`hasImage()`、`image()`。`paintEvent` 绘制 `#0B1220` 圆角画布、按 KeepAspectRatio 居中抗锯齿显示图像、右上角分辨率胶囊和无图占位文案；不持有缩放缓存、不做推理、不额外深拷贝像素。跨线程 `QImage` 深拷贝仍由 `matToQImage()` 的 `img.copy()` 保证；窗口 resize 只触发重绘。未给画布加 `QGraphicsDropShadowEffect`。
+- **样式**：`QFrame#card` 白底、14px 圆角、1px `#E4E9F2` 边框；卡片标题 14px 半粗，指标数字 18px 半粗；QPushButton / QLineEdit / QComboBox / QSlider / QScrollBar / QProgressBar 均有统一浅色样式及 hover / pressed / focus / disabled 状态；不使用 QGroupBox。输入源为 2x2 按钮网格加红色 `#danger` 停止按钮；模型路径、输出目录和类别提示继续用只读文本显示，保留原浏览/选择逻辑；置信度/NMS 数值标签与运行中重筛连接保持原样。
+- **遥测信号**：`detectthread.h` 在原有 6 个信号后追加 `progressUpdated(int current, int total)` 与 `metricsUpdated(double fps, int detections, double preMs, double inferMs, double postMs)`；原有 `frameReady(QImage)`、`statsUpdated(QString)`、`errorOccurred(QString)` 签名与语义不变。批量图片按已处理张数回报进度（坏图也推进），视频读取 `CAP_PROP_FRAME_COUNT` 尽力值（未知时 total=0），摄像头为 0/0；图片类输入 `fps < 0`，界面显示 `--`。所有新增 emit 都在原 worker 循环中且不持锁；主线程只通过信号更新标签和调用 `ImageViewer::setImage()`。
+- **主窗口状态**：保留全部既有按钮/槽连接；新增 `progressUpdated → onProgress`、`metricsUpdated → onMetrics`。`launchTask` 负责清空上一帧、重置进度/指标；`previewAvailable` 只在没有错误时收束为 Stopped；`onError` 用 `m_hasError` 防止后续预览信号把 Error 胶囊覆盖。停止按钮的语义与原来一致：运行中点击是暂停（Paused，可继续/重新开始），暂停后再次点击“结束任务”才终止并清理线程；单图和批量图片处理完成后显示的“结束预览”也保留。
+- **修改文件**：`CMakeLists.txt`（加入 imageviewer 源文件；`qt_add_resources` 必须在 `qt_add_executable` 之后）、`main.cpp`（Fusion/字体/QSS）、`mainwindow.h/.cpp`、`detectthread.h/.cpp`；新增 `imageviewer.h/.cpp`、`resources/app.qss`；新增验收截图 `docs/ui-preview.png`。未修改 `yolodetector.*`、`classnames.*`、`exporter.*`、`tests/smoke.cpp`、`models/`。
+- **构建验证（2026-12-30）**：使用 Qt 6.12.1 MSVC2022 64bit 与 OpenCV 4.11，沿用 NMake Makefiles 独立构建目录 `verify-build-nmake`；`cmake --build verify-build-nmake --config Debug` 成功，编译 0 error、0 warning。独立验证目录仅用于验收，不替代 Qt Creator 的既有构建目录。
+- **回归结果**：
+  - 无 Qt `tests/smoke.cpp` 重新编译运行通过（DONE）；狗图仍为 `dog: 0.84`（id=16），box `(134,92 202x233)`，缓存位级一致；阈值升高/降低、NMS 覆盖与类别文件缺失/不匹配/正常加载均通过。
+  - UI 狗图：`dog: 0.84`、当前画面 1 个框、检测数量 1、预处理/推理/后处理均有数值；置信度 0.25→0.95 时框消失且指标不变，回到 0.25 后恢复；NMS 0.45→1.00 时额外重叠框出现（当前画面 9 个框），回到 0.45 后恢复为 1 个框。
+  - 文件夹：8 张批量图片完成，进度 8 / 8，成功 8 跳过 0，检测数量与耗时刷新；临时 24 张批次在运行中关闭的线程测试中显示 Running。文件夹没有原有每秒 FPS 统计，因此按已批准方案 FPS 显示 `--`，不伪造数值。
+  - 视频：12 帧合成 AVI 完整播放，进度 12 / 12，FPS 2.4，检测数量 1，pre 16.5ms / infer 380.3ms / post 9.3ms（Debug 实测代表性数值）；运行中点击停止进入 Paused（8 / 12，继续/重新开始可见），点击结束任务后回到 Stopped、进度面板隐藏、线程/窗口均正常退出。
+  - 摄像头：本机没有可用实体摄像头，点击后现有中文错误弹窗（“无法打开默认摄像头…”）和 Error 胶囊正常出现；未能验证真实摄像头帧流。
+  - 导出/选择：PNG + CSV 与 PNG + JSON 各实际生成独立子目录；PNG、CSV（`test.jpg,16,dog,0.853882...,134,92,202,233` 格式）与 JSON（文件名/路径/类别/置信度/像素框）均有内容。选择输出目录、模型文件（切换到源码 `models/yolov8n.onnx` 后重新检测仍为 dog: 0.84）、切换导出模式均生效。
+  - 窗口与退出：拖动到紧凑尺寸（约 1046×713）和最大化（1920×1032）后左侧保持可滚动、画布等比居中且不拉伸；运行中批量任务的关闭测试用临时验收 harness 关闭正式主窗口，进程 exit 0，stderr 只有 harness 状态行，无 `QThread: Destroyed while thread is still running`。CUA 实际操作的主窗口关闭后也无残留进程/窗口；空载日志化实例退出时 stdout/stderr 为空。
+- **验收环境限制**：Debug 配置实测；Release 未在本阶段重新构建。实体摄像头和真实硬件帧率仍受本机设备条件限制。临时验收脚本、测试媒体、日志及独立验证构建目录已清理，仅保留 `docs/ui-preview.png` 作为界面参考截图。
+
+## 默认模型与输出目录补充
+
+- 默认输出到用户「文档」下的 `YOLO Results`，界面直接显示路径，也可手动改选；取消保留当前目录。仅在启动图片导出时创建目录，纯预览不写盘；无法创建时弹窗提示更换目录。Debug、Release 构建和安装通过，已确认发布版启动时显示默认输出路径。
+
+- 启动时从可执行文件旁的 `models/yolov8n.onnx` 自动预选默认模型，实际加载仍由检测线程在启动任务时执行。「选择模型」可覆盖本次选择；取消不改变当前模型。默认文件缺失时提示手动选择。
+- CMake 在构建后将模型复制到可执行文件旁，并将模型安装至发布包的 `bin/models/`。Debug、Release 构建及 Release 安装已通过；从其他工作目录启动发布版，确认窗口自动显示默认模型路径。
 
 ## 阶段3收尾记录
 

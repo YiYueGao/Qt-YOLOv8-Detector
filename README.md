@@ -5,8 +5,8 @@ Windows x64 桌面工具，使用 Qt 6 Widgets 和 OpenCV DNN，在本机检测�
 ## 使用发布包
 
 1. 解压整个发布包，保留 `bin`、`plugins` 等目录的相对位置。若目标电脑尚未安装适用的 Microsoft Visual C++ x64 运行库，先运行包内的 `bin/vc_redist.x64.exe`，或者从 [Microsoft 官方页面](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist) 安装最新版 x64 运行库。
-2. 双击 `bin/yolo_widgets.exe`。点击「选择模型」，选择本地的 YOLOv8 检测 `.onnx` 文件。可以使用源码目录内的 `models/yolov8n.onnx`。当前支持 640×640 输入、输出为 `[1, 4 + 类别数, 候选框数]` 的模型；模型文件不由 CMake 自动加入发布包。
-3. 按需选择「图片：仅预览」「图片：保存 PNG + CSV」或「图片：保存 PNG + JSON」。如果要导出，点击「选择输出目录」，再打开图片或图片文件夹。每个任务会在输出目录新建子目录，原图不覆盖。视频和摄像头仅预览。
+2. 双击 `bin/yolo_widgets.exe`。程序会自动选中随包提供的 `bin/models/yolov8n.onnx`，可直接打开输入开始检测。点击「选择模型」可为后续任务改用其他 `.onnx` 文件；默认文件缺失时也可以手动选择。当前支持 640×640 输入、输出为 `[1, 4 + 类别数, 候选框数]` 的检测模型。
+3. 按需选择「图片：仅预览」「图片：保存 PNG + CSV」或「图片：保存 PNG + JSON」。启用导出后可直接打开图片或图片文件夹，默认输出到用户的「文档」目录下的 `YOLO Results`，目录在首次启动导出任务时创建。也可以点击「选择输出目录」改用其他位置；仅预览不会写盘。每个任务会在输出目录新建子目录，原图不覆盖。视频和摄像头仅预览。
 4. 打开输入。拖动置信度或 NMS（非极大值抑制）滑块即可预览新的筛选结果，默认分别为 `0.25` 和 `0.45`。置信度越高越容易滤掉低分框；NMS 越低越容易去掉重叠框。视频正在推理时，在该帧完成时应用最新的阈值；暂停或处理结束后，可对最后一帧直接重筛，无须再次推理。
 
 路径选择在本次打开软件期间可复用；更换模型或输出目录只影响新任务。批量导出使用每张图片处理时的阈值；暂停或处理完成后拖滑块只改变预览，不重写已经收集或保存的结果。模型旁若有 `classes.txt`，可提供类别名称；数量不匹配时告警一次并回退为类别编号。
@@ -54,6 +54,7 @@ Qt DLL、插件和 `qt.conf` 由 Qt 的部署工具生成，OpenCV 的 Release D
 | 位置 | 保留内容 |
 | --- | --- |
 | `bin/` | `yolo_widgets.exe`、`qt.conf` |
+| `bin/models/` | `yolov8n.onnx`（启动时自动选中的默认模型） |
 | `bin/` | Qt：`Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`、`Qt6Network.dll`、`Qt6Svg.dll` |
 | `bin/` | OpenCV：`opencv_world4110.dll`；支持 FFmpeg 视频解码的 `opencv_videoio_ffmpeg4110_64.dll` |
 | `bin/` | 本次 Qt 部署收集的图形组件：`opengl32sw.dll`、`d3dcompiler_47.dll`、`dxcompiler.dll`、`dxil.dll` |

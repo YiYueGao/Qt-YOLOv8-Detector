@@ -1,3 +1,0 @@
-D:/learning/Qt/yolo_widgets/build/package-release/bin/yolo_widgets.exe
-D:/learning/Qt/yolo_widgets/build/package-release/bin/opencv_world4110.dll
-D:/learning/Qt/yolo_widgets/build/package-release/bin/opencv_videoio_ffmpeg4110_64.dll
